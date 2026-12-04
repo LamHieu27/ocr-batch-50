@@ -1,0 +1,11 @@
+# Copy file này thành .dev.vars khi chạy local (cd backend && npm run dev)
+GEMINI_API_KEY=your-gemini-api-key
+SUPABASE_URL=https://your-project-id.supabase.co
+SUPABASE_ANON_KEY=your-supabase-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+
+# Thanh toán VietQR tự động qua SePay (https://sepay.vn)
+SEPAY_BANK_CODE=MBBank
+SEPAY_BANK_ACCOUNT=0123456789
+SEPAY_ACCOUNT_NAME=NGUYEN VAN A
+SEPAY_WEBHOOK_API_KEY=your-random-webhook-secret
