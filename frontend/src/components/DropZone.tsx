@@ -65,7 +65,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
             </p>
             <p className="text-xs text-slate-500">
               <span className="hidden sm:inline">Kéo thả, chọn file hoặc Ctrl+V • </span>
-              Không giới hạn tổng số lượng • Ảnh, PDF, Word, Excel, TXT, CSV, MD, JSON
+              Ảnh, Ghi âm (MP3/WAV/M4A), PDF, Word, Excel, TXT, CSV, MD, JSON
             </p>
           </div>
         </div>
@@ -210,7 +210,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
         </button>
       </div>
       <p className="mt-3 text-xs text-slate-400">
-        Hỗ trợ PNG, JPG, WEBP • PDF (tự đọc chữ &amp; OCR trang scan) • Word (.docx) • Excel (.xlsx) • TXT, CSV, MD, JSON
+        Hỗ trợ PNG, JPG, WEBP • Ghi âm (MP3, WAV, M4A, OGG) • PDF • Word (.docx) • Excel (.xlsx) • TXT, CSV, MD
       </p>
     </div>
   );

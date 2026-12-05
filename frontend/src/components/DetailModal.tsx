@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Copy,
   Download,
+  FileAudio,
   FileText,
   Loader2,
   RotateCcw,
@@ -69,7 +70,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
   }, [item, onClose, onPrev, onNext]);
 
   useEffect(() => {
-    if (!item || !showProcessed) return;
+    if (!item || !showProcessed || item.sourceKind === 'audio') return;
     let active = true;
     let objectUrl: string | null = null;
 
@@ -113,6 +114,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
   };
 
   const wordCount = item.text.trim() ? item.text.trim().split(/\s+/).length : 0;
+  const isAudioItem = item.sourceKind === 'audio';
   const hasVisualPreview = Boolean(item.previewUrl);
   const activeImgSrc = showProcessed && processedUrl ? processedUrl : item.previewUrl;
   const imgRotation = showProcessed ? 0 : item.rotation ?? 0;
@@ -179,7 +181,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
               {(
                 [
                   { key: 'split', label: 'Chia đôi' },
-                  { key: 'image', label: 'Xem ảnh' },
+                  { key: 'image', label: isAudioItem ? 'Nghe lại' : 'Xem ảnh' },
                   { key: 'text', label: 'Văn bản' },
                 ] as const
               ).map((tab) => (
@@ -209,66 +211,92 @@ export const DetailModal: React.FC<DetailModalProps> = ({
             hasVisualPreview ? 'lg:grid-cols-2' : ''
           }`}
         >
-          {/* Left: Image preview */}
+          {/* Left: Image preview or Audio player */}
           {hasVisualPreview && (
             <div
               className={`relative items-center justify-center overflow-auto border-b border-slate-200 bg-slate-950/5 p-3 sm:p-4 lg:flex lg:border-r lg:border-b-0 ${
                 mobileTab === 'text' ? 'hidden' : 'flex'
               } ${mobileTab === 'split' ? 'max-h-[38dvh] lg:max-h-none' : 'flex-1'}`}
             >
-              <img
-                src={activeImgSrc}
-                alt={item.name}
-                onClick={() => setZoomed((z) => !z)}
-                style={imgRotation ? { transform: `rotate(${imgRotation}deg)` } : undefined}
-                className={`cursor-zoom-in rounded-lg shadow-sm transition-transform duration-200 ${
-                  zoomed ? 'max-w-none scale-150 cursor-zoom-out' : 'max-h-full max-w-full object-contain'
-                }`}
-              />
-
-              <div className="absolute right-3 bottom-3 flex flex-wrap items-center gap-1.5 sm:right-4 sm:bottom-4">
-                <button
-                  type="button"
-                  disabled={isBatchRunning || item.status === 'processing'}
-                  onClick={() => onRotate(item.id)}
-                  title="Xoay ảnh 90° theo chiều kim đồng hồ"
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-900/75 px-2.5 py-1.5 text-xs font-medium text-white backdrop-blur-xs hover:bg-slate-900 disabled:opacity-40"
-                >
-                  <RotateCw className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Xoay 90°</span>
-                </button>
-
-                {preprocessMode !== 'off' && (
-                  <button
-                    type="button"
-                    onClick={handleToggleProcessed}
-                    title="Xem thử ảnh sau khi lọc tiền xử lý"
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium backdrop-blur-xs transition ${
-                      showProcessed
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-900/75 text-white hover:bg-slate-900'
+              {isAudioItem ? (
+                <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-violet-200 bg-white p-6 text-center shadow-xs">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-100 text-violet-600">
+                    <FileAudio className="h-8 w-8" />
+                  </div>
+                  <div className="min-w-0 w-full">
+                    <p className="truncate text-sm font-semibold text-slate-900" title={item.name}>
+                      {item.name}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {formatFileSize(item.size)} • Chuyển giọng nói thành văn bản bằng AI
+                    </p>
+                  </div>
+                  <audio
+                    controls
+                    src={item.previewUrl}
+                    className="w-full"
+                  />
+                  <p className="text-[11px] text-slate-400">
+                    Bạn có thể vừa nghe lại đoạn ghi âm vừa chỉnh sửa trực tiếp phần văn bản bên phải.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <img
+                    src={activeImgSrc}
+                    alt={item.name}
+                    onClick={() => setZoomed((z) => !z)}
+                    style={imgRotation ? { transform: `rotate(${imgRotation}deg)` } : undefined}
+                    className={`cursor-zoom-in rounded-lg shadow-sm transition-transform duration-200 ${
+                      zoomed ? 'max-w-none scale-150 cursor-zoom-out' : 'max-h-full max-w-full object-contain'
                     }`}
-                  >
-                    {loadingPreview ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="h-3.5 w-3.5" />
-                    )}
-                    <span className="hidden sm:inline">
-                      {showProcessed ? 'Ảnh gốc' : 'Ảnh đã lọc'}
-                    </span>
-                  </button>
-                )}
+                  />
 
-                <button
-                  type="button"
-                  onClick={() => setZoomed((z) => !z)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-900/75 px-2.5 py-1.5 text-xs font-medium text-white backdrop-blur-xs hover:bg-slate-900"
-                >
-                  {zoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
-                  <span className="hidden sm:inline">{zoomed ? 'Thu nhỏ' : 'Phóng to'}</span>
-                </button>
-              </div>
+                  <div className="absolute right-3 bottom-3 flex flex-wrap items-center gap-1.5 sm:right-4 sm:bottom-4">
+                    <button
+                      type="button"
+                      disabled={isBatchRunning || item.status === 'processing'}
+                      onClick={() => onRotate(item.id)}
+                      title="Xoay ảnh 90° theo chiều kim đồng hồ"
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-900/75 px-2.5 py-1.5 text-xs font-medium text-white backdrop-blur-xs hover:bg-slate-900 disabled:opacity-40"
+                    >
+                      <RotateCw className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Xoay 90°</span>
+                    </button>
+
+                    {preprocessMode !== 'off' && (
+                      <button
+                        type="button"
+                        onClick={handleToggleProcessed}
+                        title="Xem thử ảnh sau khi lọc tiền xử lý"
+                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium backdrop-blur-xs transition ${
+                          showProcessed
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-slate-900/75 text-white hover:bg-slate-900'
+                        }`}
+                      >
+                        {loadingPreview ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="h-3.5 w-3.5" />
+                        )}
+                        <span className="hidden sm:inline">
+                          {showProcessed ? 'Ảnh gốc' : 'Ảnh đã lọc'}
+                        </span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setZoomed((z) => !z)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-900/75 px-2.5 py-1.5 text-xs font-medium text-white backdrop-blur-xs hover:bg-slate-900"
+                    >
+                      {zoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
+                      <span className="hidden sm:inline">{zoomed ? 'Thu nhỏ' : 'Phóng to'}</span>
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           )}
 

@@ -15,9 +15,9 @@ export type PreprocessMode = 'auto' | 'off' | 'document' | 'handwriting';
 
 export type PageSegMode = 'auto' | 'single_block' | 'single_column' | 'sparse_text';
 
-export type GeminiDocType = 'general' | 'handwriting' | 'table' | 'code';
+export type GeminiDocType = 'general' | 'handwriting' | 'table' | 'code' | 'audio';
 
-export type ItemSourceKind = 'image' | 'pdf-page' | 'docx' | 'spreadsheet' | 'text';
+export type ItemSourceKind = 'image' | 'pdf-page' | 'audio' | 'docx' | 'spreadsheet' | 'text';
 
 export interface ImageItem {
   id: string;
@@ -52,7 +52,7 @@ export interface OcrSettings {
 export const MAX_PER_UPLOAD = 50;
 
 export const ACCEPTED_FILE_TYPES =
-  'image/*,.pdf,.docx,.xlsx,.xls,.csv,.txt,.md,.json,.xml,.html,.htm,.log';
+  'image/*,audio/*,.mp3,.wav,.m4a,.ogg,.webm,.aac,.flac,.pdf,.docx,.xlsx,.xls,.csv,.txt,.md,.json,.xml,.html,.htm,.log';
 
 export const LANGUAGE_OPTIONS: { value: OcrLanguage; label: string; short: string }[] = [
   { value: 'vie+eng', label: 'Tiếng Việt + Tiếng Anh', short: 'Việt + Anh' },

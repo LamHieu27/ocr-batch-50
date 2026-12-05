@@ -6,6 +6,7 @@ import {
   Clock,
   Copy,
   Eye,
+  FileAudio,
   FileCode2,
   FileSpreadsheet,
   FileText,
@@ -133,7 +134,7 @@ export const ImageCard: React.FC<ImageCardProps> = React.memo(
     >
       {/* Thumbnail or Document Preview */}
       <div className="relative h-36 w-full overflow-hidden bg-slate-100">
-        {item.previewUrl ? (
+        {item.previewUrl && item.sourceKind !== 'audio' ? (
           <img
             src={item.previewUrl}
             alt={item.name}
@@ -152,14 +153,18 @@ export const ImageCard: React.FC<ImageCardProps> = React.memo(
         ) : (
           <div
             className={`flex h-full w-full flex-col items-center justify-center gap-1.5 ${
-              item.sourceKind === 'docx'
+              item.sourceKind === 'audio'
+                ? 'bg-violet-50 text-violet-600'
+                : item.sourceKind === 'docx'
                 ? 'bg-blue-50 text-blue-600'
                 : item.sourceKind === 'spreadsheet'
                 ? 'bg-emerald-50 text-emerald-600'
                 : 'bg-slate-100 text-slate-600'
             }`}
           >
-            {item.sourceKind === 'spreadsheet' ? (
+            {item.sourceKind === 'audio' ? (
+              <FileAudio className="h-9 w-9" />
+            ) : item.sourceKind === 'spreadsheet' ? (
               <FileSpreadsheet className="h-9 w-9" />
             ) : item.sourceKind === 'text' ? (
               <FileCode2 className="h-9 w-9" />
@@ -167,7 +172,9 @@ export const ImageCard: React.FC<ImageCardProps> = React.memo(
               <FileText className="h-9 w-9" />
             )}
             <span className="rounded-md bg-white/80 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
-              {item.sourceKind === 'docx'
+              {item.sourceKind === 'audio'
+                ? 'Ghi âm (Audio)'
+                : item.sourceKind === 'docx'
                 ? 'Word (.docx)'
                 : item.sourceKind === 'spreadsheet'
                 ? 'Excel'
@@ -183,6 +190,7 @@ export const ImageCard: React.FC<ImageCardProps> = React.memo(
           )}
           #{index + 1}
           {item.sourceKind === 'pdf-page' ? ' • PDF' : ''}
+          {item.sourceKind === 'audio' ? ' • Audio' : ''}
           {item.rotation ? ` • ${item.rotation}°` : ''}
         </span>
 

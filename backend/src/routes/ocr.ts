@@ -3,7 +3,8 @@ import { recognizeImageWithGemini, resolveDocType } from '../services/geminiServ
 import { consumeQuotaAtomic, logUsageAnonymized } from '../services/supabaseService';
 import type { AuthUser, Env, OcrRequestBody, QuotaInfo } from '../types';
 
-const MAX_BASE64_LENGTH = 7_500_000; // ~5.5MB image max
+const MAX_IMAGE_BASE64_LENGTH = 7_500_000; // ~5.5MB image max
+const MAX_AUDIO_BASE64_LENGTH = 18_000_000; // ~13.5MB audio max (~15-25 min voice MP3/M4A)
 
 export async function handleOcrRequest(
   request: Request,
@@ -24,13 +25,23 @@ export async function handleOcrRequest(
   }
 
   if (!body.base64 || !body.mimeType) {
-    return jsonResponse({ error: 'Thiếu dữ liệu hình ảnh (base64/mimeType).' }, 400, cors);
+    return jsonResponse({ error: 'Thiếu dữ liệu tệp (base64/mimeType).' }, 400, cors);
   }
-  if (body.base64.length > MAX_BASE64_LENGTH) {
-    return jsonResponse({ error: 'Ảnh vượt quá kích thước tối đa cho phép (~5MB).' }, 413, cors);
+  const isAudio = body.mimeType.toLowerCase().startsWith('audio/');
+  const maxLen = isAudio ? MAX_AUDIO_BASE64_LENGTH : MAX_IMAGE_BASE64_LENGTH;
+  if (body.base64.length > maxLen) {
+    return jsonResponse(
+      {
+        error: isAudio
+          ? 'File ghi âm vượt quá dung lượng tối đa cho phép (~13MB).'
+          : 'Ảnh vượt quá kích thước tối đa cho phép (~5MB).',
+      },
+      413,
+      cors
+    );
   }
 
-  const docType = resolveDocType(body.docType);
+  const docType = isAudio ? 'audio' : resolveDocType(body.docType);
 
   let quota: QuotaInfo;
   try {
@@ -91,7 +102,10 @@ export async function handleOcrRequest(
       );
     }
     return jsonResponse(
-      { error: `Lỗi từ dịch vụ AI (${result.status}). Vui lòng thử lại.`, quota },
+      {
+        error: `Lỗi từ dịch vụ AI (${result.status})${result.errorDetail ? `: ${result.errorDetail}` : '. Vui lòng thử lại.'}`,
+        quota,
+      },
       502,
       cors
     );

@@ -7,6 +7,7 @@ import {
   Crown,
   Download,
   FileArchive,
+  FileAudio,
   FileCode2,
   FileSpreadsheet,
   FileText,
@@ -384,7 +385,7 @@ export function App() {
                   Áp dụng cấu hình tối ưu chỉ với 1 chạm
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 <button
                   type="button"
                   onClick={() => {
@@ -404,7 +405,7 @@ export function App() {
                   }`}
                 >
                   <PenTool className="h-4 w-4 shrink-0 text-indigo-600" />
-                  <span>Chữ viết tay → Word</span>
+                  <span>Viết tay → Word</span>
                 </button>
 
                 <button
@@ -426,7 +427,31 @@ export function App() {
                   }`}
                 >
                   <FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>Hóa đơn / Bảng → Excel</span>
+                  <span>Bảng → Excel</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettings((s) => ({
+                      ...s,
+                      handwritingMode: false,
+                      geminiDocType: 'audio',
+                      engine: user ? 'cloud_ai' : s.engine,
+                    }));
+                    showNotice(
+                      'info',
+                      'Đã bật chế độ Ghi âm → Văn bản. Hãy tải lên file MP3, WAV hoặc M4A!'
+                    );
+                  }}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition ${
+                    settings.geminiDocType === 'audio'
+                      ? 'border-violet-500 bg-violet-50 text-violet-700'
+                      : 'border-slate-200 bg-slate-50/60 text-slate-700 hover:border-violet-300 hover:bg-violet-50/40'
+                  }`}
+                >
+                  <FileAudio className="h-4 w-4 shrink-0 text-violet-600" />
+                  <span>Ghi âm → Chữ</span>
                 </button>
 
                 <button
@@ -463,7 +488,7 @@ export function App() {
                     }));
                     showNotice('info', 'Đã bật chế độ Tài liệu in / PDF (Offline miễn phí 100%).');
                   }}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition ${
+                  className={`col-span-2 flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition sm:col-span-1 ${
                     settings.engine === 'tesseract' &&
                     settings.preprocessMode === 'document' &&
                     !settings.handwritingMode
@@ -531,7 +556,7 @@ export function App() {
                     className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
                   >
                     <Play className="h-4 w-4 fill-current" />
-                    Bắt đầu chuyển đổi ({stats.pending + stats.error} ảnh)
+                    Bắt đầu chuyển đổi ({stats.pending + stats.error} mục)
                   </button>
                 ) : (
                   <>

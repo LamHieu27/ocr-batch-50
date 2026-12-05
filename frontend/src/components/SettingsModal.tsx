@@ -49,6 +49,7 @@ const GEMINI_DOC_TYPES: { value: GeminiDocType; label: string }[] = [
   { value: 'handwriting', label: 'Chữ viết tay (suy luận ngữ cảnh)' },
   { value: 'table', label: 'Bảng biểu / Hóa đơn (giữ cột)' },
   { value: 'code', label: 'Code / Terminal / Ảnh kỹ thuật' },
+  { value: 'audio', label: 'Ghi âm / Giọng nói (Speech-to-Text)' },
 ];
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -321,10 +322,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) => onChange({ ...settings, geminiModel: e.target.value })}
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                   >
-                    <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh &amp; Chuẩn)</option>
-                    <option value="gemini-2.5-pro">gemini-2.5-pro (Chữ khó / Bảng)</option>
-                    <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Siêu nhanh)</option>
-                    <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                    <option value="gemini-flash-latest">gemini-flash-latest (Mới nhất &amp; Khuyên dùng)</option>
+                    <option value="gemini-3.8-flash">gemini-3.8-flash (Ổn định, siêu chuẩn)</option>
+                    <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+                    <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Siêu nhanh)</option>
                   </select>
                 </div>
                 <div>

@@ -13,7 +13,7 @@ export interface Env {
   SEPAY_WEBHOOK_API_KEY?: string;
 }
 
-export type DocType = 'general' | 'handwriting' | 'table' | 'code';
+export type DocType = 'general' | 'handwriting' | 'table' | 'code' | 'audio';
 
 export type PackageId = 'pro_monthly' | 'credits_100';
 

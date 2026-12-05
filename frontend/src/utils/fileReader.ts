@@ -19,6 +19,10 @@ const TEXT_EXTENSIONS = new Set([
 
 const SPREADSHEET_EXTENSIONS = new Set(['xlsx', 'xls']);
 
+const AUDIO_EXTENSIONS = new Set(['mp3', 'wav', 'm4a', 'ogg', 'webm', 'aac', 'flac']);
+
+const MAX_AUDIO_FILE_BYTES = 13_500_000; // ~13.5MB max (~15-25 min voice recording)
+
 function getExtension(filename: string): string {
   const idx = filename.lastIndexOf('.');
   return idx >= 0 ? filename.slice(idx + 1).toLowerCase() : '';
@@ -33,8 +37,13 @@ function makeId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+export function isAudioFile(file: File): boolean {
+  if (file.type.startsWith('audio/')) return true;
+  return AUDIO_EXTENSIONS.has(getExtension(file.name));
+}
+
 export function isSupportedFile(file: File): boolean {
-  if (file.type.startsWith('image/')) return true;
+  if (file.type.startsWith('image/') || isAudioFile(file)) return true;
   const ext = getExtension(file.name);
   return (
     ext === 'pdf' ||
@@ -283,6 +292,30 @@ export async function ingestFiles(
         status: 'pending',
         progress: 0,
         text: '',
+      });
+      remaining--;
+      continue;
+    }
+
+    // 1b. Audio recording files -> queue for AI speech-to-text
+    if (isAudioFile(file)) {
+      const tooLarge = file.size > MAX_AUDIO_FILE_BYTES;
+      items.push({
+        id: makeId(),
+        file,
+        name: file.name,
+        size: file.size,
+        previewUrl: URL.createObjectURL(file),
+        sourceKind: 'audio',
+        status: tooLarge ? 'error' : 'pending',
+        progress: 0,
+        progressMessage: tooLarge
+          ? 'Lỗi dung lượng'
+          : 'File ghi âm — nhấn Bắt đầu để chép lời bằng AI',
+        text: '',
+        error: tooLarge
+          ? 'File ghi âm vượt quá 13.5MB. Hãy nén sang MP3 hoặc cắt nhỏ file trước khi tải lên.'
+          : undefined,
       });
       remaining--;
       continue;

@@ -45,7 +45,55 @@ const GEMINI_PROMPTS: Record<GeminiDocType, string> = {
     '- Giữ nguyên thụt lề (indentation), ký tự đặc biệt, ngoặc và phân biệt rõ chữ hoa/thường, số 0/chữ O, số 1/chữ l.',
     '- Chỉ trả về nội dung đã trích xuất, không thêm lời giải thích.',
   ].join('\n'),
+  audio: [
+    'Bạn là chuyên gia chép lời (Speech-to-Text) tiếng Việt và tiếng Anh.',
+    'Hãy nghe kỹ toàn bộ file ghi âm này và chuyển đổi chính xác thành văn bản:',
+    '- Ghi đúng chính tả, dấu thanh tiếng Việt, dấu câu và ngắt đoạn tự nhiên theo ý.',
+    '- Nếu có nhiều người nói, hãy xuống dòng và tách rõ từng lượt nói (ví dụ: "Người nói 1:", "Người nói 2:").',
+    '- Bỏ qua tiếng ồn nền hoặc tiếng ngập ngừng vô nghĩa nhưng giữ nguyên ý và từ ngữ chính xác.',
+    '- Chỉ trả về phần văn bản đã chép lời, không thêm lời mở đầu hay nhận xét.',
+  ].join('\n'),
 };
+
+function resolveAudioMimeType(file: File): string {
+  if (file.type && file.type.startsWith('audio/')) {
+    return file.type === 'audio/x-m4a' ? 'audio/mp4' : file.type;
+  }
+  const ext = file.name.slice(file.name.lastIndexOf('.') + 1).toLowerCase();
+  switch (ext) {
+    case 'mp3':
+      return 'audio/mpeg';
+    case 'wav':
+      return 'audio/wav';
+    case 'm4a':
+      return 'audio/mp4';
+    case 'ogg':
+      return 'audio/ogg';
+    case 'webm':
+      return 'audio/webm';
+    case 'aac':
+      return 'audio/aac';
+    case 'flac':
+      return 'audio/flac';
+    default:
+      return 'audio/mpeg';
+  }
+}
+
+async function prepareAudioForGemini(file: File): Promise<{ base64: string; mimeType: string }> {
+  const mimeType = resolveAudioMimeType(file);
+  const base64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result ?? '');
+      const commaIdx = result.indexOf(',');
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error('Không thể đọc dữ liệu file ghi âm.'));
+    reader.readAsDataURL(file);
+  });
+  return { base64, mimeType };
+}
 
 function resolvePsm(psmMode: PageSegMode, handwritingMode: boolean): PSM {
   if (handwritingMode && psmMode === 'auto') {
@@ -142,11 +190,15 @@ async function recognizeWithGemini(
   apiKey: string,
   model: string,
   docType: GeminiDocType,
+  isAudio = false,
   signal?: AbortSignal,
   shouldCancel?: () => boolean,
   onRetryStatus?: (msg: string) => void
 ): Promise<{ text: string; confidence?: number }> {
-  const { base64, mimeType } = await prepareImageForGemini(file, rotation);
+  const { base64, mimeType } = isAudio
+    ? await prepareAudioForGemini(file)
+    : await prepareImageForGemini(file, rotation);
+  const effectiveDocType: GeminiDocType = isAudio ? 'audio' : docType;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const payload = JSON.stringify({
@@ -157,7 +209,7 @@ async function recognizeWithGemini(
       {
         parts: [
           {
-            text: GEMINI_PROMPTS[docType] ?? GEMINI_PROMPTS.general,
+            text: GEMINI_PROMPTS[effectiveDocType] ?? GEMINI_PROMPTS.general,
           },
           {
             inline_data: {
@@ -214,11 +266,15 @@ async function recognizeWithCloudAi(
   apiBaseUrl: string,
   accessToken: string,
   docType: GeminiDocType,
+  isAudio = false,
   signal?: AbortSignal,
   shouldCancel?: () => boolean,
   onRetryStatus?: (msg: string) => void
 ): Promise<{ text: string; quota?: QuotaInfo }> {
-  const { base64, mimeType } = await prepareImageForGemini(file, rotation);
+  const { base64, mimeType } = isAudio
+    ? await prepareAudioForGemini(file)
+    : await prepareImageForGemini(file, rotation);
+  const effectiveDocType: GeminiDocType = isAudio ? 'audio' : docType;
 
   const maxRetries = 2;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -228,7 +284,7 @@ async function recognizeWithCloudAi(
         accessToken,
         base64,
         mimeType,
-        docType,
+        docType: effectiveDocType,
         signal,
       });
     } catch (err) {
@@ -292,14 +348,16 @@ export async function runBatchOcr(
         const item = queue.shift();
         if (!item) break;
 
+        const isAudio = item.sourceKind === 'audio';
         const start = performance.now();
         callbacks.onItemUpdate(item.id, {
           status: 'processing',
           progress: 25,
-          progressMessage:
-            effectiveDocType === 'handwriting'
-              ? 'AI Cloud đang đọc chữ viết tay...'
-              : 'Đang gửi tới AI Cloud...',
+          progressMessage: isAudio
+            ? 'AI Cloud đang nghe & chép lời ghi âm...'
+            : effectiveDocType === 'handwriting'
+            ? 'AI Cloud đang đọc chữ viết tay...'
+            : 'Đang gửi tới AI Cloud...',
           error: undefined,
         });
 
@@ -310,6 +368,7 @@ export async function runBatchOcr(
             apiBaseUrl,
             accessToken,
             effectiveDocType,
+            isAudio,
             callbacks.signal,
             callbacks.shouldCancel,
             (msg) => {
@@ -368,14 +427,16 @@ export async function runBatchOcr(
         const item = queue.shift();
         if (!item) break;
 
+        const isAudio = item.sourceKind === 'audio';
         const start = performance.now();
         callbacks.onItemUpdate(item.id, {
           status: 'processing',
           progress: 25,
-          progressMessage:
-            effectiveDocType === 'handwriting'
-              ? 'Gemini AI đang đọc chữ viết tay...'
-              : 'Đang gửi tới Gemini AI...',
+          progressMessage: isAudio
+            ? 'Gemini AI đang nghe & chép lời ghi âm...'
+            : effectiveDocType === 'handwriting'
+            ? 'Gemini AI đang đọc chữ viết tay...'
+            : 'Đang gửi tới Gemini AI...',
           error: undefined,
         });
 
@@ -384,8 +445,9 @@ export async function runBatchOcr(
             item.file,
             item.rotation ?? 0,
             settings.geminiApiKey.trim(),
-            settings.geminiModel || 'gemini-2.5-flash',
+            settings.geminiModel || 'gemini-flash-latest',
             effectiveDocType,
+            isAudio,
             callbacks.signal,
             callbacks.shouldCancel,
             (msg) => {
@@ -422,12 +484,40 @@ export async function runBatchOcr(
     return;
   }
 
+  // Handle any audio items in a Tesseract batch by auto-routing them to AI Cloud or Gemini BYOK
+  const audioItems = queue.filter((item) => item.sourceKind === 'audio');
+  const visualQueue = queue.filter((item) => item.sourceKind !== 'audio');
+
+  if (audioItems.length > 0) {
+    const canUseCloud = Boolean(callbacks.cloudAuth?.apiBaseUrl && callbacks.cloudAuth?.accessToken);
+    const canUseByok = Boolean(settings.geminiApiKey.trim());
+
+    if (canUseCloud) {
+      await runBatchOcr(audioItems, { ...settings, engine: 'cloud_ai' }, callbacks);
+    } else if (canUseByok) {
+      await runBatchOcr(audioItems, { ...settings, engine: 'gemini' }, callbacks);
+    } else {
+      for (const a of audioItems) {
+        callbacks.onItemUpdate(a.id, {
+          status: 'error',
+          progress: 0,
+          progressMessage: 'Cần AI Cloud',
+          error:
+            'Chuyển file ghi âm thành văn bản cần AI Cloud (đăng nhập miễn phí 10 lượt/ngày) hoặc nhập Gemini API Key trong Cài đặt.',
+        });
+      }
+    }
+  }
+
+  if (visualQueue.length === 0) return;
+
   // Tesseract.js worker pool
   const workers: Worker[] = [];
-  const activeItemIds: (string | null)[] = Array(workerCount).fill(null);
+  const tesseractWorkerCount = Math.min(Math.max(1, settings.concurrency), visualQueue.length);
+  const activeItemIds: (string | null)[] = Array(tesseractWorkerCount).fill(null);
 
   try {
-    for (let i = 0; i < workerCount; i++) {
+    for (let i = 0; i < tesseractWorkerCount; i++) {
       if (callbacks.shouldCancel()) break;
       const workerIndex = i;
       const worker = await createWorker(settings.language, 1, {
@@ -470,11 +560,11 @@ export async function runBatchOcr(
         : settings.preprocessMode;
 
     const runTesseractWorker = async (worker: Worker, workerIndex: number) => {
-      while (queue.length > 0) {
+      while (visualQueue.length > 0) {
         const canContinue = await waitWhilePaused(callbacks.isPaused, callbacks.shouldCancel);
         if (!canContinue) break;
 
-        const item = queue.shift();
+        const item = visualQueue.shift();
         if (!item) break;
 
         activeItemIds[workerIndex] = item.id;

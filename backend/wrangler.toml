@@ -3,11 +3,11 @@ main = "src/index.ts"
 compatibility_date = "2025-04-01"
 
 [vars]
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-flash-latest"
 FREE_DAILY_LIMIT = "10"
 PRO_DAILY_LIMIT = "200"
 # Comma-separated allowed origins in production, e.g. "https://ocr.yourdomain.com,http://localhost:5173"
-ALLOWED_ORIGINS = "*"
+ALLOWED_ORIGINS = "https://ocr-batch-50.daoty5376919.workers.dev,http://localhost:5173"
 
 # Configure secrets via CLI before deploying:
 #   npx wrangler secret put GEMINI_API_KEY
